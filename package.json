@@ -1,0 +1,13 @@
+{
+  "name": "agentd",
+  "version": "0.1.0",
+  "description": "Client for agentd, the shared Claude Agent SDK runtime (the server is in server/). No dependencies.",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": { "types": "./clients/js/index.d.ts", "default": "./clients/js/index.js" }
+  },
+  "files": ["clients/js"],
+  "scripts": { "test": "node --test clients/js/test.mjs" },
+  "engines": { "node": ">=20" }
+}

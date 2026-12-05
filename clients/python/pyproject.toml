@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agentd-client"
+version = "0.1.0"
+description = "Client for agentd, the shared Claude Agent SDK runtime: query, steering, and an MCP endpoint for an app's tools"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = []
+
+[project.optional-dependencies]
+mcp = ["starlette", "uvicorn"]
+
+[tool.setuptools]
+packages = ["agentd_client"]

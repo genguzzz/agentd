@@ -1,0 +1,20 @@
+{
+  "name": "agentd",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "One Claude Agent SDK runtime for every app on the host: one credential, one proxy, one queue; apps send query() options and get SDK messages back, tools stay in the apps (MCP over HTTP)",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "start": "node src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --experimental-strip-types --no-warnings \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.316"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  }
+}
