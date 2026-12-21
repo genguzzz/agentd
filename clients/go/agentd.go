@@ -207,11 +207,12 @@ func (s *Stream) read() (*Message, error) {
 		if len(line) == 0 {
 			continue
 		}
+		// Only type and subtype are common to every line: SDK messages carry other fields with their own types
+		// ("status" is a string on system/status and task_notification), so agentd_error's fields are read only
+		// for that line.
 		var head struct {
 			Type    string `json:"type"`
 			Subtype string `json:"subtype"`
-			Status  int    `json:"status"`
-			Error   string `json:"error"`
 		}
 		if err := json.Unmarshal(line, &head); err != nil {
 			return nil, fmt.Errorf("agentd: bad line: %w", err)
@@ -220,11 +221,18 @@ func (s *Stream) read() (*Message, error) {
 		case "agentd_end":
 			return nil, io.EOF
 		case "agentd_error":
-			msg := head.Error
-			if head.Status != http.StatusTooManyRequests {
+			var e struct {
+				Status int    `json:"status"`
+				Error  string `json:"error"`
+			}
+			if err := json.Unmarshal(line, &e); err != nil {
+				return nil, fmt.Errorf("agentd: bad error line: %w", err)
+			}
+			msg := e.Error
+			if e.Status != http.StatusTooManyRequests {
 				msg = "agentd: " + msg
 			}
-			return nil, &Error{Status: head.Status, Message: msg}
+			return nil, &Error{Status: e.Status, Message: msg}
 		}
 		return &Message{Type: head.Type, Subtype: head.Subtype, Raw: append(json.RawMessage(nil), line...)}, nil
 	}

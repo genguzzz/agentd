@@ -24,7 +24,7 @@ func TestQueryAndSteer(t *testing.T) {
 			return
 		}
 		f := w.(http.Flusher)
-		for _, l := range []string{`{"type":"agentd_turn","id":"T1"}`, `{"type":"system","subtype":"init"}`, `{"type":"result","subtype":"success"}`, `{"type":"agentd_end"}`} {
+		for _, l := range []string{`{"type":"agentd_turn","id":"T1"}`, `{"type":"system","subtype":"init"}`, `{"type":"system","subtype":"status","status":"compacting"}`, `{"type":"result","subtype":"success"}`, `{"type":"agentd_end"}`} {
 			fmt.Fprintln(w, l)
 			f.Flush()
 		}
@@ -49,7 +49,7 @@ func TestQueryAndSteer(t *testing.T) {
 		}
 		types = append(types, m.Type+"/"+m.Subtype)
 	}
-	if fmt.Sprint(types) != "[system/init result/success]" {
+	if fmt.Sprint(types) != "[system/init system/status result/success]" {
 		t.Fatal(types)
 	}
 	bad := &Client{URL: srv.URL, Token: "x"}
