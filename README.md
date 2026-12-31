@@ -40,6 +40,7 @@ Apps using it: 影库 (mediahub-oss, Node client), OKX Helper (crypto-trader-go 
 | `POST /v1/query` | tenant token | body = query options (below). Answer: NDJSON — `{"type":"agentd_turn","id"}`, then one SDK message per line, then `{"type":"agentd_end"}` or `{"type":"agentd_error","status","error"}`. Closing the request stops the turn. A full queue answers `agentd_error` 429 after `queueTimeoutMs`. |
 | `POST /v1/turns/:id/input` | tenant token | `{"text"}`: a further user message for a `steerable` turn, accepted until its first result (then 409). |
 | `GET /v1/health` | tenant or admin | `{ok, credential: {set, kind, length, last4}, proxy, queue}` — never the credential. |
+| `GET /v1/models` | tenant or admin | `{checkedAt, models: [{line, id, name}]}`: the newest model of each line (`sonnet`, `opus`, …), checked once a day and adopted after a test turn succeeds. A query may send a line as its `model`. |
 | `GET /v1/usage?days=7` | admin | per-tenant turns, tokens, cost, errors (from `data/usage.jsonl`). |
 | `PUT /admin/credential` | admin | body = the new token or key (text); written to `credentialFile` (600). Rotation needs no restart. |
 

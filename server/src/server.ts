@@ -5,6 +5,8 @@
 //   POST /v1/turns/:id/input  Bearer <tenant token>, {"text"} → a further user message for a steerable turn (409 once
 //                       its first result is out)
 //   GET  /v1/health     Bearer <tenant or admin token> → credential (kind/last4), proxy, queue
+//   GET  /v1/models     Bearer <tenant or admin token> → the newest model of each line (models.ts); a query may name
+//                       a line ("sonnet") as its model
 //   GET  /v1/usage      Bearer <admin token> ?days=7 → per-tenant totals from data/usage.jsonl
 //   PUT  /admin/credential  Bearer <admin token>, body = the new token/key (text) → written to credentialFile (600)
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
@@ -12,9 +14,11 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { timingSafeEqual } from "node:crypto";
 import { credentialInfo, loadConfig, type Config } from "./config.ts";
+import { Models } from "./models.ts";
 import { HttpError, runTurn, stats, steer, validate } from "./runner.ts";
 
 const cfg: Config = loadConfig();
+const models = new Models(cfg);
 
 function same(a: string, b: string) {
   const x = Buffer.from(a);
@@ -62,6 +66,7 @@ async function query(req: IncomingMessage, res: ServerResponse) {
     throw e instanceof HttpError ? e : new HttpError(400, "body is not JSON");
   }
   const turn = validate(parsed, t[1]);
+  turn.model = models.resolve(turn.model ?? cfg.defaultModel);
   const closed = new AbortController();
   res.on("close", () => {
     if (!res.writableFinished) closed.abort();
@@ -124,6 +129,10 @@ const server = createServer(async (req, res) => {
       if (!tenantOf(req) && !isAdmin(req)) throw new HttpError(401, "unauthorized");
       return json(res, 200, { ok: credentialInfo(cfg).set, credential: credentialInfo(cfg), proxy: cfg.proxy, queue: { ...stats(), max: cfg.maxConcurrent } });
     }
+    if (req.method === "GET" && url.pathname === "/v1/models") {
+      if (!tenantOf(req) && !isAdmin(req)) throw new HttpError(401, "unauthorized");
+      return json(res, 200, models.view());
+    }
     if (req.method === "GET" && url.pathname === "/v1/usage") {
       if (!isAdmin(req)) throw new HttpError(401, "unauthorized");
       return json(res, 200, usage(Number(url.searchParams.get("days") ?? 7)));
@@ -147,3 +156,4 @@ const server = createServer(async (req, res) => {
 const [host, port] = cfg.listen.split(":");
 if (!["127.0.0.1", "localhost", "::1"].includes(host)) throw new Error("agentd listens on this host only");
 server.listen(Number(port), host, () => console.log(JSON.stringify({ msg: "agentd listening", listen: cfg.listen, tenants: Object.keys(cfg.tenants) })));
+models.start();
